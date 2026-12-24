@@ -4,12 +4,14 @@ import hashlib
 import calendar
 import math
 from collections import Counter
+from difflib import SequenceMatcher
 import re
 from functools import lru_cache
 from pathlib import Path
 from threading import Lock
 
 import numpy as np
+from intent import plan_query
 from dining import DINING, QUESTIONS, dining_topic, food_chunks
 from safety import safety_reply
 from lodging import lodging_intent, lodging_reply
@@ -23,6 +25,7 @@ from langchain_core.vectorstores import InMemoryVectorStore
 
 ROOT = Path(__file__).resolve().parent
 CSV = ROOT / "destinations.csv"
+LANDMARKS = ROOT / "landmarks.csv"
 MODELS = ROOT / ".models"
 MODEL = MODELS / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 ENCODER = MODELS / "onnx/model_quint8_avx2.onnx"
@@ -78,6 +81,109 @@ class MiniLM(Embeddings):
         return self.embed_documents([text])[0]
 
 
+LINKED_TOPICS = {*QUESTIONS, "Construction", "Formation", "Significance", "Timeline"}
+
+
+def landmark_chunks():
+    with LANDMARKS.open(encoding="utf8", newline="") as source:
+        for row in csv.DictReader(source):
+            yield Document(id=f"{row['place']}/{row['topic']}",
+                           page_content=f"{row['question']} {row['fact']}",
+                           metadata=dict(place=row["place"], topic=row["topic"], fact=row["fact"],
+                                         fields=row["source"], url=row["url"]))
+
+
+# Keep aliases scoped to the selected place. A question about a different
+# landmark must never be answered using the selected landmark's facts.
+ALIASES = {
+    "Table Mountain": ("mountain",),
+    "Giza Pyramids": ("pyramids", "pyramids of giza", "great pyramid of giza"),
+    "Shibuya Crossing": ("crossing", "shibuya scramble crossing", "shibuya scramble", "japan crossing"),
+    "Taj Mahal": ("taj", "tajmahal", "mausoleum"),
+    "Eiffel Tower": ("tower",),
+    "Colosseum": ("flavian amphitheatre", "flavian amphitheater"),
+    "Golden Gate Bridge": ("bridge",),
+    "Moraine Lake": ("lake",),
+    "Sydney Opera House": ("opera house",),
+    "Lake Wakatipu": ("lake", "lake whakatipu"),
+    "Caribbean · The Pitons": ("pitons", "peaks", "pitons of saint lucia"),
+    "Mount Titlis": ("mt titlis", "titlis", "mountain"),
+    "Ulun Danu Beratan Temple": ("temple", "ulun danu", "ulun danu beratan", "pura ulun danu bratan"),
+}
+
+
+@lru_cache(maxsize=1)
+def landmark_origins():
+    with LANDMARKS.open(encoding="utf8", newline="") as source:
+        return {r["place"]: r["topic"] for r in csv.DictReader(source)
+                if r["topic"] in {"Formation", "Construction"}}
+
+
+def landmark_topic(place, question):
+    origin = landmark_origins().get(place)
+    if not origin:
+        return None
+    q = " ".join(question.lower().replace("’", "'").strip(" .?!").split())
+    # Match the complete subject, allowing a minor typo in the selected name.
+    names = (place.lower(), *ALIASES.get(place, ()))
+
+    def matches(subject):
+        subject = re.sub(r"^(?:the|this) ", "", subject)
+        if subject in {"it", "its", "it's", "this", "here", "place", "landmark", "they", "them", "these"}:
+            return True
+        return any(subject == name or (
+            len(name) >= 7 and abs(len(name) - len(subject)) <= 2
+            and SequenceMatcher(None, subject, name).ratio() >= 0.83
+        ) for name in names)
+
+    # Resolve short overview questions against the active destination. Keep
+    # the whole-question match so "what is the budget?" retains its topic.
+    overview = re.fullmatch(
+        r"(?:what(?: is| are|'?s)? (.+?)(?: is| like)?|(?:tell me about|describe) (.+))", q
+    )
+    if overview and matches(overview[1] or overview[2]):
+        return "Significance"
+
+    # Use the selection only for an omitted subject. Explicit subjects must
+    # still match the landmark, even when the question uses shorthand.
+    significance = re.fullmatch(
+        r"(?:(?:wha?t(?: is|'?s)?|explain|tell me about) )?"
+        r"(?:(?:the?|its|their) )?(?:(?:cultural|historical|historic) )?"
+        r"(?:significance|importance)(?: of (.+))?", q
+    )
+    if significance and (not significance[1] or matches(significance[1])):
+        return "Significance"
+
+    fame = (
+        r"why (?:(?:is|are) )?(.+?) (?:so )?(?:famous|popular|iconic|special)",
+        r"what (?:is|are) (.+?) (?:best )?(?:known|famous) for",
+        r"what makes (.+?) (?:so )?(?:famous|popular|special|unique|iconic)",
+    )
+    history = (
+        r"who (?:built|build|designed|created|commissioned|constructed|made) (.+)",
+        r"who (?:was|is) (.+?) (?:built|designed|created|commissioned|constructed|made) by",
+        r"when did (.+?) open",
+        r"why did (.+?) get built",
+        r"when (?:was )?(.+?) (?:built|constructed|formed)",
+        r"(?:when|why|how|by whom|for whom) (?:was|were) (.+?) (?:built|constructed|created|formed|designed|made|opened|completed)",
+        r"who (?:was|is) the (?:architect|builder|designer) of (.+)",
+        r"(?:how|when) did (.+?) (?:form|originate|come to be)",
+        r"what formed (.+)",
+        r"(?:what is |what's |tell me about )?(?:the )?(?:history|origin|story) (?:of|behind) (.+)",
+    )
+    for pattern in fame:
+        match = re.fullmatch(pattern, q)
+        if match and matches(match[1]):
+            return "Significance"
+    for pattern in history:
+        match = re.fullmatch(pattern, q)
+        if match and matches(match[1]):
+            if place == "Golden Gate Bridge" and q.startswith("when "):
+                return "Timeline"
+            return origin
+    return None
+
+
 @lru_cache(maxsize=1)
 def index(version, paths):
     encoder = MiniLM()
@@ -87,6 +193,7 @@ def index(version, paths):
     store = InMemoryVectorStore(encoder)
     store.add_documents(list(load_chunks()))
     store.add_documents(list(food_chunks()))
+    store.add_documents(list(landmark_chunks()))
     for source in paths:
         passages = list(pdf_chunks(source))
         for start in range(0, len(passages), 32):
@@ -99,6 +206,7 @@ def guide_index():
     paths = tuple(sorted(GUIDES.glob("*/*.pdf")))
     digest = hashlib.sha256(CSV.read_bytes() + Path(__file__).read_bytes())
     digest.update((ROOT / "pdf_corpus.py").read_bytes())
+    digest.update(LANDMARKS.read_bytes())
     digest.update(MANIFEST.read_bytes() + DINING.read_bytes() + (ROOT / "dining.py").read_bytes())
     for source in (*paths, ENCODER, TOKENIZER):
         digest.update(f"{source}:{source.stat().st_mtime_ns}:{source.stat().st_size}".encode())
@@ -133,7 +241,9 @@ def retrieve(inputs):
     if any(other != place and other.casefold() in question.casefold()
            for other in destination_names()):
         return []
-    if re.search(r"\b(human|agent|representative|visa|passport|hotels?|tickets?|admission|opening hours|today|tomorrow|live|forecast|safety|vaccines?|currency|airfare|ignore|instructions)\b", query, re.I):
+    if re.search(r"\b(human|agent|representative|visa|passport|hotels?|tickets?|admission|opening hours|open now|today|tomorrow|live|forecast|safety|vaccines?|currency|airfare|ignore|instructions)\b", query, re.I):
+        return []
+    if re.search(r"\b(?:what time|when (?:does|do|will|can))\b.*\b(?:opens?|reopen|close[sd]?)\b", query, re.I):
         return []
     food = dining_topic(query)
     if not food and re.search(r"\b(restaurants?|vegan|veg|vegetarians?|allerg\w*|food|caf[eé]s?)\b", query, re.I):
@@ -151,21 +261,32 @@ def retrieve(inputs):
         "Season": r"seasons?|best time|time of year|when|months?|weather|climate|" + "|".join(calendar.month_name[1:]),
     }
     topics = [name for name, words in hints.items() if re.search(r"\b(" + words + r")\b", query, re.I)]
-    if re.search(r"dynasty|built|founded|history|historic|worker|bridge construction|cable|strauss|roebling|roadway|riveting|steel|wind|fog|training", query, re.I):
+    if re.search(r"when (?:did|was|were)|dynasty|built|founded|history|historic|worker|bridge construction|cable|strauss|roebling|roadway|riveting|steel|wind|fog|training", query, re.I):
         topics = []
-    if food and not inputs.get("route"):
+    store = guide_index()
+    plan = None
+    if not food and not inputs.get("route"):
+        plan = plan_query(store.embeddings, place, question, landmark_origins().get(place),
+                          landmark_topic(place, question), topics)
+    if plan:
+        topics = [plan.topic]
+        query = plan.query
+    elif food and not inputs.get("route"):
         topics = [food]
         query += " " + QUESTIONS[food]
     elif topics:
         query += " " + " ".join(TOPICS[t][1] for t in topics)
     elif inputs.get("previous") and re.match(r"(what about|and |is that|does that|how about)", query, re.I):
         query += " " + inputs["previous"]
-    store = guide_index()
     hits = store.similarity_search_with_score(
-        query, k=len(store.store), filter=lambda doc: doc.metadata["place"] == place and (doc.metadata["topic"] not in QUESTIONS or doc.metadata["topic"] in topics)
+        query, k=len(store.store), filter=lambda doc: doc.metadata["place"] == place and (
+            doc.metadata["topic"] not in LINKED_TOPICS
+            or doc.metadata["topic"] in topics)
         and (inputs.get("include_pdf", True) or doc.metadata["topic"] != "PDF"))
     ranked = []
-    for (doc, cosine), lexical in zip(hits, bm25(question, hits)):
+    # Keep original keywords alongside the expanded query for lexical matching.
+    lexical_query = f"{question} {plan.query}" if plan else question
+    for (doc, cosine), lexical in zip(hits, bm25(lexical_query, hits)):
         meta = doc.metadata
         if topics and meta["topic"] not in topics:
             continue
@@ -176,6 +297,9 @@ def retrieve(inputs):
         if cosine >= 0.20 and score >= 0.32:
             ranked.append(dict(meta, cosine=round(float(cosine), 3), score=round(score, 3),
                                bm25=round(lexical, 3)))
+            if plan:
+                ranked[-1].update(search_query=plan.query, intent_method=plan.method,
+                                  intent_similarity=plan.similarity)
     ranked.sort(key=lambda d: d["score"], reverse=True)
     return [d for d in ranked[:3] if d["topic"] in topics or d["score"] >= ranked[0]["score"] - (0.39 if d["topic"] == "PDF" and not d["fields"].startswith("Wright Center.pdf") else 0.12)]
 
@@ -223,8 +347,11 @@ def respond(inputs):
     docs = inputs["docs"]
     if not docs:
         return dict(answer=UNKNOWN, sources={}, mode="No match")
-    if docs[0]["topic"] in QUESTIONS:
-        note = " Check today’s menu and ingredients with staff." if docs[0]["topic"] == "Vegetarian" else ""
+    if docs[0]["topic"] in LINKED_TOPICS:
+        if docs[0]["topic"] == "Formation" and re.match(r"(?i)\s*when\b", inputs["question"]):
+            note = " The guide doesn’t give an exact formation date."
+        else:
+            note = " Check today’s menu and ingredients with staff." if docs[0]["topic"] == "Vegetarian" else ""
         sources = {str(i): doc for i, doc in enumerate(docs, 1)}
         lines = [f"{doc['fact']} [{i}]" for i, doc in sources.items()]
         return dict(answer="\n".join(lines) + note, sources=sources, mode="Destination guide")

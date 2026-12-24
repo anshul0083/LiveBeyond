@@ -38,11 +38,21 @@ The download step fetches about 1.1 GB into the ignored .models directory. The a
 
 The LangChain pipeline in travel_rag.py splits each CSV row into five topic documents, caches vectors locally, filters by place and retrieves up to three facts. The CSV is a small planning guide. It cannot verify live prices, visas or opening hours. Citations point to guide fields and do not independently validate their accuracy.
 
+### How the assistant interprets follow-ups
+
+Select Taj Mahal, ask “What draws so many visitors here?” and expand **Search details**. For a rewritten search you can inspect the topic, method and destination-specific query. The original wording remains in the chat. Citations come from the retrieved records.
+
+The local MiniLM encoder in `intent.py` compares an eligible question with example sentences grouped by intent. A semantic rewrite requires cosine similarity of at least 0.56 and a lead of at least 0.06 over the next intent. These are heuristic thresholds. The selected intent supplies a question template, and the selected destination fills in the subject. The vector search uses that question and BM25 retains the original keywords too.
+
+Explicit landmark rules can resolve ambiguous wording. Otherwise uncertain matches fall back to the existing retrieval logic. Safety, human requests, route calculations and unsupported live questions keep their own handling. The assistant uses `landmarks.csv` for sourced history and significance records. It does not resolve arbitrary references to people or objects from earlier answers.
+
 ## Run checks
 
     python evaluate_rag.py
     python evaluate_rag.py --generate
     python test_chat.py
+    python test_intent.py
+    python test_landmarks.py
     python test_dining.py
     python evaluate_guides.py --generate
     python evaluate_support.py

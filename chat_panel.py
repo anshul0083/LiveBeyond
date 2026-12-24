@@ -111,7 +111,7 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
                                             st.caption(doc["fields"])
                                             if doc["url"]:
                                                 st.link_button("Open source page", f"{doc['url']}#page={doc['page']}")
-                                        elif doc["topic"] in {"Lodging", "Safety", "Cuisine", "Vegetarian"}:
+                                        elif doc.get("url"):
                                             st.link_button(doc["fields"], doc["url"])
                                         elif doc["topic"] == "Flight estimate":
                                             st.caption(doc["fields"])
@@ -120,6 +120,14 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
                             if result["retrieved"]:
                                 with st.expander("Search details", icon=":material/manage_search:"):
                                     st.caption("CSV + available PDFs" if result["include_pdf"] else "CSV only")
+                                    first = result["retrieved"][0]
+                                    if first.get("search_query"):
+                                        method = first["intent_method"]
+                                        similarity = first["intent_similarity"]
+                                        if similarity is not None:
+                                            method += f" · intent similarity {similarity:.3f}"
+                                        st.caption(f"{first['topic']} · {method}")
+                                        st.text(f"Search query — {first['search_query']}")
                                     for rank, doc in enumerate(result["retrieved"], 1):
                                         st.write(f"{rank}. {doc['fields']}")
                                         st.caption(f"Cosine {doc['cosine']:.3f} • BM25 {doc['bm25']:.3f} • Combined {doc['score']:.3f}")
