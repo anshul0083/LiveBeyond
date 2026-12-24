@@ -14,7 +14,8 @@ from chat_panel import render_chat
 from lodging import stays
 from safety import render_safety
 
-st.set_page_config(page_title="LiveBeyond | Destination guide", page_icon="🌐", layout="wide")
+PAGE_TITLE = "LiveBeyond — An AI-Powered Travel Intelligence Assistant"
+st.set_page_config(page_title=PAGE_TITLE, page_icon="🌐", layout="wide")
 places = pd.read_csv(Path(__file__).with_name("destinations.csv"))
 places["months"] = places.best_months.str.split(r"\s*,\s*")
 months = set(places.months.explode())
@@ -73,8 +74,8 @@ st.html("""
 [data-testid="stSidebar"] {background:#f2f6f5}
 [data-testid="stSidebar"] [data-baseweb="select"]>div {background:white;border:1px solid #dce5e2}
 .brand {display:flex;align-items:center;gap:10px;font:bold 30px Georgia;color:#075d57}
-.guide {color:#10746b;font:bold 12px sans-serif;letter-spacing:2px}
-.stMain h1 {font: bold clamp(32px,4vw,50px) Georgia;letter-spacing:-1px;color:#163934;padding:0}
+.guide {color:#10746b;font:italic 18px/1.4 Georgia,serif}
+.stMain h1 {font:bold clamp(28px,3.2vw,44px)/1.15 Georgia,serif;letter-spacing:-.6px;color:#163934;padding:0;text-wrap:balance}
 .chat-intro {display:flex;align-items:center;gap:16px;padding:18px 22px;margin-top:14px;
   background:linear-gradient(105deg,#edf8f4,#e1f2ef);border:1px solid #c7e4dd;
   border-radius:16px;color:#27534f;font:15px/1.5 system-ui,sans-serif}
@@ -152,8 +153,8 @@ results = eligible[eligible.daily_budget_usd <= budget]
 if state.selected not in eligible.index:
     select_place(None)
 
-st.html('<div class="guide">LIVEBEYOND</div>')
-st.title("Life is bigger than your routine.")
+st.title(PAGE_TITLE)
+st.html('<div class="guide">Life is bigger than your routine.</div>')
 if state.selected is None and destination is None and not results.empty:
     st.html("""
     <aside class="chat-intro" aria-label="Travel chatbot">
