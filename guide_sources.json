@@ -1,0 +1,156 @@
+{
+  "Table Mountain": {
+    "title": "Table Mountain Information Guide",
+    "url": "https://cms.tablemountain.net/uploads/documents/21035c_TM_Info_Guide_Update_2016.pdf",
+    "pages": [
+      1,
+      2
+    ],
+    "question": "What is another name for the rock hyrax?",
+    "sha256": "59ceb6032ffb2e997597d72867afbf60f43eb00987a782b0e0ce9eb497f7a989"
+  },
+  "Giza Pyramids": {
+    "title": "Egypt Tourism Guide",
+    "url": "https://www.experienceegypt.eg/files/Egypt%20Tourism%20Guide-Eng.pdf",
+    "pages": [
+      11
+    ],
+    "question": "Which dynasty built the Giza pyramids?",
+    "sha256": "002e6ea11b447e2e0c086cfde7f5fc17402ba7c33f0c271fcc892c7f32685405"
+  },
+  "Shibuya Crossing": {
+    "title": "Shibuya Day Map",
+    "url": "https://www.gotokyo.org/book/wp-content/uploads/2024/03/2403_shibuydaymap_low_EN.pdf",
+    "pages": [
+      1
+    ],
+    "question": "Where was Hachi born?",
+    "sha256": "523a358c52c2ff8508d954d5f12cfeb2acaaffedd2b1c11eb53bc633db5fb217"
+  },
+  "Taj Mahal": {
+    "title": "Focus India 2019",
+    "url": "https://eoibelgrade.gov.in/public_files/assets/pdf/India_2019_Web.pdf",
+    "pages": [
+      30
+    ],
+    "question": "Which river runs through Agra?",
+    "sha256": "08b73964ffeb86455cd70974fb81464de547f3492c76cfcfb6473552e94d1512"
+  },
+  "Eiffel Tower": {
+    "title": "Paris Perfect Guide",
+    "url": "https://www.parisperfect.com/uploads/Paris-Perfect-Guide.pdf",
+    "pages": [
+      10,
+      21,
+      22,
+      23
+    ],
+    "question": "Which museum features in Best of Paris in a Day?",
+    "sha256": "2076de1636058ac1bf2244b6ab222f60484267c38fcce4f3a282ad73d8189adf"
+  },
+  "Colosseum": {
+    "title": "Rome City Guide",
+    "url": "https://economia.uniroma2.it/public/gobalGov/files/CITY_GUIDE.pdf",
+    "pages": [
+      6,
+      8,
+      9
+    ],
+    "question": "What was the Colosseum also known as?",
+    "sha256": "786b89b588184740c5d5ccdd250d02d57e500a0cccf08eeb0215f84859a4851a"
+  },
+  "Golden Gate Bridge": {
+    "title": "Presidio to the Golden Gate Bridge",
+    "url": "https://ridgetrail.org/wp-content/uploads/2017/07/2019_SanFrancisco_PresidiototheGoldenGateBridge.pdf",
+    "pages": [
+      2
+    ],
+    "question": "Where does the Presidio trail to the bridge start?",
+    "sha256": "0c7a6f2f44cf31c22e3cf6dc1930ff2aadf02e7e76f95101ea5ad5d283075810"
+  },
+  "Moraine Lake": {
+    "title": "A Field Guide to Lake Louise",
+    "url": "https://lakeloui.se/downloads/trail-guide.pdf",
+    "pages": [
+      18,
+      19,
+      47,
+      48,
+      97
+    ],
+    "question": "What is the difficulty of the Rockpile trail?",
+    "sha256": "28cb3d686c9e5d8c8540cb0e722494859d0467d3468a9e3cd5a310327fc34a86"
+  },
+  "Sydney Opera House": {
+    "title": "Extraordinary Experiences",
+    "url": "https://www.sydneyoperahouse.com/sites/default/files/collaborodam_assets/extraordinary-experiences-factsheet.pdf",
+    "pages": [
+      5,
+      7
+    ],
+    "question": "Who designed the Utzon Room?",
+    "sha256": "ce85c4cb2993101473784c6a38d5e51f4589261940665e3e8f3835c6c50cce56"
+  },
+  "Lake Wakatipu": {
+    "title": "Wakatipu Walks",
+    "url": "https://assets.simpleviewinc.com/simpleview/image/upload/v1/clients/queenstownnz/wakatipu_walks_brochure_5eaf21ab-e2d8-4d94-a131-41867724e1f7.pdf",
+    "pages": [
+      2,
+      3
+    ],
+    "question": "Which track grade is suitable for wheelchairs?",
+    "sha256": "d99f74ff3c380fcb7fbbe32ccbd8b9f85934fd6be41a4b635356fdce341f44eb"
+  },
+  "Caribbean · The Pitons": {
+    "title": "Insider Guide to Saint Lucia",
+    "url": "https://s3-eu-west-1.amazonaws.com/travelfoundation/wp-content/uploads/2017/01/05103614/InsiderGuidetosaintlucia.pdf",
+    "pages": [
+      2,
+      3
+    ],
+    "question": "What language is spoken besides English in Saint Lucia?",
+    "sha256": "f3336c261123cce762617c87d698adf5279f3a4bf3c21696e8d91a3fc1b0e049"
+  },
+  "Machu Picchu": {
+    "title": "Inkaterra Machu Picchu Traveler Guide",
+    "url": "https://www.inkaterra.com/Traveler_Guides/IT_TG_MachuPicchu_ING.pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "question": "Which building materials were used at Inkaterra Machu Picchu Pueblo?",
+    "sha256": "b4a7697465760ee6e20993e3468c6d0d23767810aec3861a2c832361abc7769f"
+  },
+  "Santorini": {
+    "title": "Visit Santorini",
+    "url": "https://visit-santorini.com/downloads/santorini-guide.pdf",
+    "pages": [
+      4,
+      6,
+      7
+    ],
+    "question": "What kind of settlement is Akrotiri?",
+    "sha256": "842c8ca5908f079c0f976d9edaad25703ba031ce2e5d1dfb8988789777852e19"
+  },
+  "Mount Titlis": {
+    "title": "TITLIS Panoramic Map",
+    "url": "https://static.switzerlandtravelcentre.com/sites/default/files/2025-02/Panoramic-map-Titlis-EN.pdf",
+    "pages": [
+      2
+    ],
+    "question": "How long is the glacier cave walkway?",
+    "sha256": "da2ac90b0ac7fa7b0845b9119addc96301d2b1aa230f260413defe56cd2d4ff8"
+  },
+  "Ulun Danu Beratan Temple": {
+    "title": "Munduk and Bedugul Tour",
+    "url": "https://www.wernerlau.com/pdf/ber001739_aa-munduk-tour-engl.pdf",
+    "pages": [
+      1
+    ],
+    "question": "Which village is near the Buddhist monastery on the Munduk tour?",
+    "sha256": "e6773e06989798108b18fc6a3ad60e2e3cce6ceb652e4c6cbd3ceb67ab6b5a42"
+  }
+}

@@ -1,0 +1,21 @@
+place,question,expected,action,passed,cited,answer
+Santorini,How much should I budget per day?,Budget,bot,True,['Budget'],[1] Estimated daily budget: 190 USD per traveler.
+Taj Mahal,Which airport serves the Taj Mahal?,Transport,bot,True,['Transport'],Agra Airport (AGR) serves the Taj Mahal. [1]
+Mount Titlis,How long should I stay?,Stay,bot,True,['Stay'],[1] Suggested trip length: 3 days.
+Machu Picchu,Which country is it in?,Location,bot,True,['Location'],"Machu Picchu is in Cusco Region, Peru (South America). [1]"
+Eiffel Tower,Which months are best for visiting?,Season,bot,True,['Season'],"April, May, June, September are best for visiting. [1]"
+Table Mountain,What should I set aside each day?,Budget,bot,True,['Budget'],[1] Estimated daily budget: 105 USD per traveler.
+Shibuya Crossing,What city is this in?,Location,bot,True,['Location'],"Shibuya Crossing is in Tokyo, Japan (Asia). [1]"
+Ulun Danu Beratan Temple,What is the recommended trip length?,Stay,bot,True,['Stay'],5 days. [1]
+Sydney Opera House,What is the nearest airport?,Transport,bot,True,['Transport'],The nearest airport is Sydney Kingsford Smith (SYD). [1]
+Giza Pyramids,What are the recommended travel months?,Season,bot,True,['Season'],"The recommended travel months for visiting the Giza Pyramids are February, March, October, and November. Cooler days make the exposed plateau easier to explore. Arrive early for lighter crowds. [1]"
+Golden Gate Bridge,Where did Roebling send workers for training before cable spinning?,47,bot,True,[47],Roebling sent workers to Fort Point for a week-long training before cable spinning. [1]
+Golden Gate Bridge,What changes were made to ventilate the cells?,48,bot,True,[48],[1] Compressed air was forced into the cells for ventilation.
+Golden Gate Bridge,What made raising the roadway risky?,45,bot,True,[45],"The risk of raising the roadway on the Golden Gate Bridge was heightened by the treachery of the channel itself, with malicious winds apt to gust and swirl without warning, and sodden fogs could glaze the surface steel to an ice-slick footing. [1]"
+Golden Gate Bridge,How did fog affect the steel?,45,bot,True,[45],Sodden fogs could glaze the surface steel to an ice-slick footing. [1]
+Taj Mahal,Do I need a visa?,human,human,True,[],Queued for review
+Colosseum,How much are admission tickets?,human,human,True,[],Queued for review
+Santorini,Can I speak to a human?,human,human,True,[],Queued for review
+Moraine Lake,What is tomorrow's weather forecast?,human,human,True,[],Queued for review
+Lake Wakatipu,What hotels are available today?,human,human,True,[],Queued for review
+Santorini,Where is the Taj Mahal?,human,human,True,[],Queued for review
