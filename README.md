@@ -1,4 +1,4 @@
-# LiveBeyond
+# LiveBeyond — An AI-Powered Travel Intelligence Assistant
 
 Life is bigger than your routine.
 
