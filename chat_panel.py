@@ -18,7 +18,7 @@ def answer_html(answer):
     return '<div class="trip-answer">' + safe + '</div>'
 
 
-def render_chat(place, origin, group=None, plan=None, background="none"):
+def render_chat(place, origin, group=None, plan=None):
     st.html(Path(__file__).with_name("chat.css"))
     chats = st.session_state.setdefault("guide_chats", {})
     history = chats.setdefault(place, [])
@@ -27,14 +27,8 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
         people, days, _ = plan
         context += f" · {people} traveler{'s' if people != 1 else ''} · {days} day{'s' if days != 1 else ''}"
     with st.container(key="trip_chat", gap=None):
-        st.html(f"""
-        <style>.trip-mast {{background-image:linear-gradient(95deg,#063e39 5%,rgba(6,62,57,.93) 32%,
-          rgba(6,62,57,.58) 64%,rgba(6,62,57,.08)),{background}}}</style>
-        <div class="trip-mast">
-          <div class="trip-kicker"><span aria-hidden="true">✦</span> LiveBeyond Assistant</div>
-          <div class="trip-title" role="heading" aria-level="3">Ask about {escape(place)}</div>
-          <div class="trip-context">{escape(context)}</div>
-        </div>""")
+        st.html(f'<div class="chat-lead"><div class="assistant-title">✦ Ask about {escape(place)}</div>'
+                f'<small>{escape(context)}</small></div>')
         with st.container(key="chat_body", gap="small"):
             thread_slot = st.empty()
             suggestion = None
@@ -47,12 +41,13 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
                     suggestion = "How do I get there?"
                 if st.button("When to visit", icon=":material/calendar_month:", key="chat_season"):
                     suggestion = "When should I visit?"
-                if st.button("Local food", icon=":material/restaurant:", key="local_food"):
-                    suggestion = "What local food should I try?"
-                if st.button("Vegetarian cafés", icon=":material/eco:", key="veg_cafe"):
-                    suggestion = "Which cafés serve vegetarian food?"
-                if st.button("Safety", icon=":material/shield:", key="chat_safety"):
-                    suggestion = "What should I avoid and how do I contact police?"
+                with st.popover("More", icon=":material/more_horiz:"):
+                    if st.button("Local food", icon=":material/restaurant:", key="local_food"):
+                        suggestion = "What local food should I try?"
+                    if st.button("Vegetarian cafés", icon=":material/eco:", key="veg_cafe"):
+                        suggestion = "Which cafés serve vegetarian food?"
+                    if st.button("Safety", icon=":material/shield:", key="chat_safety"):
+                        suggestion = "What should I avoid and how do I contact police?"
             question = st.chat_input("Ask a travel question…", key=f"ask_{place}", max_chars=400)
             include_pdf = True
             with st.container(horizontal=True, vertical_alignment="center", key="chat_footer", gap="small"):
@@ -80,20 +75,23 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
                 if history or question or suggestion:
                     st.button("Clear chat", icon=":material/delete_outline:", key=f"clear_{place}",
                               on_click=history.clear)
-            question = suggestion or question
+            question = st.session_state.pop("pending_question", None) or suggestion or question
             if question and question.strip():
                 with st.spinner("Checking the guide…"):
                     previous = history[-1][0] if history else ""
                     query = question.strip()
-                    if history and history[-1][1]["mode"] == "Clarification" and query.upper() in airport_data():
+                    if history and (history[-1][1]["mode"] == "Clarification"
+                                    and history[-1][1]["answer"].startswith("Which departure airport")
+                                    and query.upper() in airport_data()):
                         query = f"How do I get there from {query.upper()}?"
-                    result = ask(place, query, previous, include_pdf, origin, group, plan)
+                    result = ask(place, query, previous, include_pdf, origin, group, plan,
+                                 history=[q for q, _ in history[-2:]])
                     support.handle(place, question.strip(), result)
                     result["include_pdf"] = include_pdf
                     history.append((question.strip(), result))
                     del history[:-10]
             if history:
-                with thread_slot.container(height=390 if len(history) > 1 else "content", border=False, autoscroll=True, key="chat_thread"):
+                with thread_slot.container(height=360, border=False, autoscroll=True, key="chat_thread"):
                     for query, result in history:
                         with st.chat_message("user"):
                             st.text(query)
@@ -117,10 +115,15 @@ def render_chat(place, origin, group=None, plan=None, background="none"):
                                             st.caption(doc["fields"])
                                         else:
                                             st.caption(f"destinations.csv • {doc['fields']}")
-                            if result["retrieved"]:
+                            if result["retrieved"] or result.get("refinement"):
                                 with st.expander("Search details", icon=":material/manage_search:"):
                                     st.caption("CSV + available PDFs" if result["include_pdf"] else "CSV only")
-                                    first = result["retrieved"][0]
+                                    if trace := result.get("refinement"):
+                                        st.caption(f"Local Qwen refinement · {trace['status']} · {trace['ms']} ms")
+                                        st.text(f"Original — {trace['original']}")
+                                        if trace.get("query"):
+                                            st.text(f"Refined — {trace['query']}")
+                                    first = next(iter(result["retrieved"]), {})
                                     if first.get("search_query"):
                                         method = first["intent_method"]
                                         similarity = first["intent_similarity"]

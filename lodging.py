@@ -15,7 +15,7 @@ def lodging_intent(question, group=None):
     q = question.lower()
     if re.search(r"\b(availability|available|vacancies|book|reserve|rates?|costs?|prices?|how much|nightly|cheapest|tonight|today|tomorrow)\b", q):
         return []
-    if not re.search(r"\b(hotels?|lodging|accommodations?|resorts?|stays|where .*stay|where to sleep|place[s]? to stay|stay (?:with|for)|stay options)\b", q):
+    if not re.search(r"\b(hotels?|lodging|accommodations?|resorts?|stays|(?:family|couple|romantic) stay|where .*stay|where to sleep|place[s]? to stay|stay (?:with|for)|stay options)\b", q):
         return None
     family = re.search(r"\b(families|family|kids?|children|child|toddler|parents)\b", q)
     couple = re.search(r"\b(couples?|romantic|honeymoon|partner|spouse|husband|wife|anniversary)\b", q)

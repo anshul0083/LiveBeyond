@@ -3,6 +3,8 @@ import csv
 import hashlib
 import calendar
 import math
+from time import perf_counter
+import refinement
 from collections import Counter
 from difflib import SequenceMatcher
 import re
@@ -286,6 +288,8 @@ def retrieve(inputs):
     ranked = []
     # Keep original keywords alongside the expanded query for lexical matching.
     lexical_query = f"{question} {plan.query}" if plan else question
+    if inputs.get("original"):
+        lexical_query += " " + inputs["original"]
     for (doc, cosine), lexical in zip(hits, bm25(lexical_query, hits)):
         meta = doc.metadata
         if topics and meta["topic"] not in topics:
@@ -443,7 +447,7 @@ chain = (RunnableLambda(lambda x: {**x, "docs": retrieve(x)})
          | RunnableLambda(lambda x: {**respond(x), "retrieved": x["docs"]}))
 
 
-def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None, plan=None):
+def _answer_once(place, question, previous, include_pdf, origin, group, plan, original=""):
     emergency = safety_reply(place, question)
     if emergency:
         return emergency
@@ -462,8 +466,67 @@ def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None
                             sources={"1": dict(topic="Trip estimate", fields="daily_budget_usd + planner inputs", fact=fact)},
                             retrieved=[], mode="Destination guide")
         return chain.invoke(dict(place=place, question=question[:400], previous=previous[:250], route=route_request(question, origin),
-                                 include_pdf=include_pdf))
+                                 include_pdf=include_pdf, original=original))
     except Exception:
         import logging
         logging.getLogger(__name__).exception("Local retrieval failed")
         return dict(answer="The guide is unavailable.", sources={}, retrieved=[], mode="Search error")
+
+
+def _clarify(message):
+    return dict(answer=message, mode="Clarification", sources={}, retrieved=[])
+
+
+def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None, plan=None,
+        *, refine=True, history=()):
+    """Retry at most once. Only the caller may enqueue the final result."""
+    args = (include_pdf, origin, group, plan)
+    if not refine:
+        return _answer_once(place, question, previous, *args)
+    prompt_text = refinement.clarification(place, question)
+    if prompt_text:
+        return _clarify(prompt_text)
+    followup = refinement.contextual_question(question, previous)
+    if followup:
+        return _answer_once(place, followup, "", *args, original=question)
+    first = _answer_once(place, question, previous, *args)
+    if first["mode"] not in {"No match", "Guide excerpts · citation check"}:
+        return first
+    places = destination_names()
+    if not MODEL.is_file() or refinement.blocked(place, question, places):
+        return first
+
+    started = perf_counter()
+    trace = dict(original=question, status="unavailable")
+    first["refinement"] = trace
+    # Keep the context local to this chat. Ignore prior unsupported requests.
+    turns = [t[:180] for t in (history or [previous])[-2:]
+             if t and not refinement.blocked(place, t, places)]
+    try:
+        with model_lock:
+            action, corrected = refinement.rewrite(local_model(), place, question[:400], turns)
+        if action == "clarify":
+            trace["status"] = "clarification"
+            return dict(_clarify(refinement.CLARIFY.format(place=place)), refinement=trace)
+        if action != "search" or not refinement.valid_rewrite(place, question, corrected, places, origin):
+            trace["status"] = "declined"
+            return first
+        trace["query"] = corrected
+        if message := refinement.clarification(place, corrected):
+            trace["status"] = "clarification"
+            return dict(_clarify(message), refinement=trace)
+        if corrected.lower().strip(" ?.!") == question.lower().strip(" ?.!"):
+            trace["status"] = "unchanged"
+            return first
+        retry = _answer_once(place, corrected, "", *args, original=question)
+        if retry["mode"] not in {"Destination guide", "Local Qwen", "Clarification"}:
+            trace["status"] = "no evidence"
+            return first
+        trace["status"] = "clarification" if retry["mode"] == "Clarification" else "answered"
+        return dict(retry, refinement=trace)
+    except (ImportError, OSError, RuntimeError, ValueError, KeyError, IndexError, TypeError):
+        import logging
+        logging.getLogger(__name__).warning("Local query refinement unavailable", exc_info=True)
+        return first
+    finally:
+        trace["ms"] = round((perf_counter() - started) * 1000)

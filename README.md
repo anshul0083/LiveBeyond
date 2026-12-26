@@ -32,7 +32,7 @@ Use the charts below the gallery to compare daily costs, flight times and trip l
 
 ## Ask about a destination
 
-Select a continent and place, or open View Details & Chat. Ask “Which months are recommended?” or “How much should I budget per day?” Expand Sources to compare the answer with the named fields in destinations.csv. Each place keeps up to ten exchanges in the current browser session. Clear chat removes that place’s history.
+Select a continent and place, or open **View Details & Chat**. Use **Overview** to adjust the group size and trip length. Ask a question there to continue in **AI Assistant**, or open **Stays** and **Map & Safety**. The **Emergency** shortcut remains available on all four tabs. **Explore destinations** returns to the gallery. Ask “Which months are recommended?” or “How much should I budget per day?” Expand Sources to compare the answer with the named fields in destinations.csv. Each place keeps up to ten exchanges in the current browser session. Clear chat removes that place’s history.
 
 The download step fetches about 1.1 GB into the ignored .models directory. The app uses local MiniLM embeddings and Qwen2.5 1.5B Instruct through llama.cpp. No API key is needed. Building llama-cpp-python from source may require a C++ toolchain. Without the encoder, the travel guide still works. Without the generator, chat returns labeled guide excerpts. External photo and map requests remain separate from local chat.
 
@@ -46,6 +46,14 @@ The local MiniLM encoder in `intent.py` compares an eligible question with examp
 
 Explicit landmark rules can resolve ambiguous wording. Otherwise uncertain matches fall back to the existing retrieval logic. Safety, human requests, route calculations and unsupported live questions keep their own handling. The assistant uses `landmarks.csv` for sourced history and significance records. It does not resolve arbitrary references to people or objects from earlier answers.
 
+### Spelling, shorthand and clarification
+
+For a vague question like “How much?” the assistant asks what cost you mean. Try replying “daily” or “total”. Short hotel follow-ups can reuse the previous question.
+
+If the first search misses or fails its citation check, `refinement.py` can ask the installed Qwen model for one corrected search question. It uses spelling hints and up to two recent questions for this destination. No paid API is involved. The retry adds local processing time. Expand **Search details** to compare the original and accepted rewrite and see the elapsed time.
+
+The app checks for changes to details such as numbers, airport codes and dietary preferences before searching again. The answer still needs guide evidence. If refinement fails, the original result goes through the usual support workflow. These checks are heuristic and can miss a change in meaning. A confident but incorrect first answer will bypass the retry.
+
 ## Run checks
 
     python evaluate_rag.py
@@ -56,6 +64,10 @@ Explicit landmark rules can resolve ambiguous wording. Otherwise uncertain match
     python test_dining.py
     python evaluate_guides.py --generate
     python evaluate_support.py
+    python test_refinement.py
+    python evaluate_refinement.py
+
+The last command runs 100 scripted questions with refinement disabled and enabled, saving [before](refinement_before.csv) and [after](refinement_after.csv) results. Both runs use the same guide and routing vocabulary and temporary ticket databases. The check scores the expected handoff or clarification, or a cited answer with the expected topic and text fragment. It cannot measure user satisfaction or verify every claim. Latency includes model startup on first use.
 
 The first command checks retrieval, the second adds model answers and refusals, and the third exercises the Streamlit interface. See [the learning guide](output/pdf/LiveBeyond-RAG-Guide.pdf) for design decisions, limitations and examples.
 
@@ -65,9 +77,9 @@ See the [source directory](output/pdf/LiveBeyond-Sources.pdf) for each place’s
 
 Run `python pdf_corpus.py` after downloading the models. Third-party PDFs stay in .models/guides and are excluded from the ZIP. The 15 additions are listed in guide_sources.json with checksums. If an edition changes, review its pagination and contents before updating the manifest. PyMuPDF extracts selected pages in text order. The Bali tour uses sorted extraction and stops before the schedule. Each page is split into windows of up to 120 MiniLM tokens with 24 overlapping tokens. Page boundaries preserve citations. The index builds on the first question. The original bridge reading uses pypdf.
 
-Select **Local food** or **Vegetarian cafés** to search the destination’s separate dining.csv records. This separates local specialities that may contain meat from vegetarian suggestions. The topic filter, MiniLM and BM25 select the records. The chat shows the saved wording with source links to avoid inventing ingredients. Some entries use customer reports. These are suggestions for mixed menus as well as vegetarian businesses. The app cannot check availability or guarantee dietary suitability.
+In **AI Assistant**, open **More** and select **Local food** or **Vegetarian cafés** to search the destination’s separate dining.csv records. This separates local specialities that may contain meat from vegetarian suggestions. The topic filter, MiniLM and BM25 select the records. The chat shows the saved wording with source links to avoid inventing ingredients. Some entries use customer reports. These are suggestions for mixed menus as well as vegetarian businesses. The app cannot check availability or guarantee dietary suitability.
 
-The downloader also fetches the [Wright Center teaching guide](https://www.goldengate.org/assets/1/6/the-golden-gate-bridge-the-wright-center-for-science-education.pdf) for local study. The index uses PDF pages 42 and 45–48. In North America → Golden Gate Bridge, open Readings and compare the same question with Include PDF readings off and on. Try “Where did Roebling send workers for training before cable spinning?” Expand Search details to inspect cosine, BM25 and final scores. The CSV-only trial may create a local review ticket.
+The downloader also fetches the [Wright Center teaching guide](https://www.goldengate.org/assets/1/6/the-golden-gate-bridge-the-wright-center-for-science-education.pdf) for local study. The index uses PDF pages 42 and 45–48. In North America → Golden Gate Bridge, open **AI Assistant** and then **Readings** and compare the same question with Include PDF readings off and on. Try “Where did Roebling send workers for training before cable spinning?” Expand Search details to inspect cosine, BM25 and final scores. The CSV-only trial may create a local review ticket.
 
 To extend the corpus, put trusted, text-based PDFs under `.models/guides/<exact place_name>/` and restart Streamlit. Additional files use all pages. Keep source permissions in mind. Scans require OCR first. This demo recomputes lexical scores within the selected place and is intended for small corpora.
 

@@ -25,8 +25,12 @@ def test_safety():
                 result = support.handle(place, query, ask(place, query))
                 assert number in result["answer"] and item["advice"] in result["answer"]
                 assert len(result["sources"]) == 2
+        if i:
+            app.button(key="back").click().run()
         app.button(key=f"open_{i}").click().run()
         assert not app.exception and any("tel:"+number in e.proto.body for e in app.get("html"))
+    app.session_state["section"] = "AI Assistant"
+    app.run()
     app.button(key="chat_safety").click().run()
     assert not app.exception and len(app.chat_message)==2
     app.slider[0].set_value(0).run()

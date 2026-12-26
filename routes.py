@@ -55,7 +55,7 @@ def route_request(question, selected):
     if re.search(r"\b(prices?|costs?|fares?|cheapest|book|schedules?|available|nonstop|direct|drive|"
                  r"train|taxi|when|months?|seasons?|best time|how much|budget)\b", q):
         return None
-    if not re.search(r"\b(get there|get to|reach|fly|travel (?:from|via|to|there)|go to|directions|"
+    if not re.search(r"\b(get there|get to|get from .+ to|reach|fly|travel (?:from|via|to|there)|go to|directions|"
                      r"route|flight time|how long .*flight|how to get|flights? from)\b", q):
         return None
     match = re.search(r"\b(?:from|via|leaving)\s+(.+)", q)

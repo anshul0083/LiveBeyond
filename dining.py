@@ -35,6 +35,6 @@ def dining_topic(question):
         return None
     if re.search(r"\b(veg|vegetarians?|meat.less|meat.free|meatless|plant.based|without meat|caf[eé]s?)\b", q):
         return "Vegetarian"
-    if re.search(r"\b(cuisine|cusine|food|dish(?:es)?|eat|dining|specialties|delicacies)\b", q):
+    if re.search(r"\b(cuisine|cusine|food|local eats|dish(?:es)?|eat|dining|specialties|delicacies)\b", q):
         return "Cuisine"
     return None
