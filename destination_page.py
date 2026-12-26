@@ -64,7 +64,7 @@ def show(row, origin, arrival, background, back):
             st.html('<strong>✦ &nbsp; Ask LiveBeyond</strong>')
             st.chat_input(f"Ask about {name}…", key="quick_question", max_chars=400,
                           on_submit=ask_from_overview)
-            st.caption("Unanswered questions go to local human review. Avoid personal details.")
+            st.caption("Unanswered questions may be saved for review. Avoid personal details.")
     with assistant:
         if assistant.open or state.get("pending_question"):
             render_chat(name, origin, group, (people, days, daily))

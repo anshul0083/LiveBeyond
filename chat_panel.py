@@ -7,8 +7,17 @@ import streamlit as st
 
 from travel_rag import ask
 from routes import airport_data
-from pdf_corpus import GUIDES, READINGS, guide_path
+from pdf_corpus import READINGS, guide_path
 import support
+import cloud_assets
+
+
+def ticket_lookup(ticket):
+    try:
+        return support.lookup(ticket)
+    except support.DB_ERRORS:
+        st.warning("Could not reach the support inbox. Please try again later.")
+        return None
 
 
 def answer_html(answer):
@@ -20,6 +29,13 @@ def answer_html(answer):
 
 def render_chat(place, origin, group=None, plan=None):
     st.html(Path(__file__).with_name("chat.css"))
+    with st.spinner("Preparing the destination guide…"):
+        semantic = cloud_assets.encoder_ready()
+        ready = cloud_assets.prepare_place(place) if semantic else ()
+    if not semantic:
+        st.warning("The search model is unavailable. Only basic guide topics are available.")
+    elif len(ready) < len(list(cloud_assets.readings(place))):
+        st.caption("Some PDF readings are unavailable. The saved guide is still searchable.")
     chats = st.session_state.setdefault("guide_chats", {})
     history = chats.setdefault(place, [])
     context = f"From {origin}"
@@ -49,24 +65,26 @@ def render_chat(place, origin, group=None, plan=None):
                     if st.button("Safety", icon=":material/shield:", key="chat_safety"):
                         suggestion = "What should I avoid and how do I contact police?"
             question = st.chat_input("Ask a travel question…", key=f"ask_{place}", max_chars=400)
-            include_pdf = True
+            include_pdf = bool(ready)
             with st.container(horizontal=True, vertical_alignment="center", key="chat_footer", gap="small"):
-                st.html('<span class="trip-note">Unanswered questions go to human review. Avoid personal details.</span>')
+                st.html('<span class="trip-note">Answers use cited guide excerpts. Avoid personal details.</span>')
                 with st.popover("Support", icon=":material/support_agent:"):
                     st.write("**Check a support ticket**")
+                    if not support.REMOTE:
+                        st.caption("Demo inbox on this server only. Tickets can disappear on redeploy.")
                     st.caption("Save your ticket ID before clearing chat.")
                     key = st.text_input("Ticket ID", key=f"ticket_{place}", max_chars=24)
                     if st.button("Check reply", key=f"check_{place}"):
-                        item = support.lookup(key.strip())
+                        item = ticket_lookup(key.strip())
                         if item and item["place"] == place:
                             st.text(item["reply"] or "Waiting for human review.")
                         else:
                             st.info("No matching ticket for this place.")
-                if any((GUIDES / place).glob("*.pdf")):
+                if ready:
                     with st.popover("Readings", icon=":material/menu_book:"):
                         include_pdf = st.toggle("Include PDF readings", value=True, key=f"pdf_{place}")
                         entry = READINGS.get(place)
-                        if entry and guide_path(place, entry).exists():
+                        if entry and guide_path(place, entry) in ready:
                             st.markdown(f"[{entry['title']}]({entry['url']})")
                             st.caption("PDF pages " + ", ".join(map(str, entry["pages"])))
                             st.write(entry["question"])
@@ -119,7 +137,7 @@ def render_chat(place, origin, group=None, plan=None):
                                 with st.expander("Search details", icon=":material/manage_search:"):
                                     st.caption("CSV + available PDFs" if result["include_pdf"] else "CSV only")
                                     if trace := result.get("refinement"):
-                                        st.caption(f"Local Qwen refinement · {trace['status']} · {trace['ms']} ms")
+                                        st.caption(f"{trace.get('method', 'Local Qwen refinement')} · {trace['status']} · {trace['ms']} ms")
                                         st.text(f"Original — {trace['original']}")
                                         if trace.get("query"):
                                             st.text(f"Refined — {trace['query']}")
@@ -133,12 +151,17 @@ def render_chat(place, origin, group=None, plan=None):
                                         st.text(f"Search query — {first['search_query']}")
                                     for rank, doc in enumerate(result["retrieved"], 1):
                                         st.write(f"{rank}. {doc['fields']}")
+                                        if doc.get("fallback"):
+                                            st.caption("Direct topic match")
+                                            continue
                                         st.caption(f"Cosine {doc['cosine']:.3f} • BM25 {doc['bm25']:.3f} • Combined {doc['score']:.3f}")
                                         st.text(doc["fact"])
+                            if result.get("inbox_unavailable"):
+                                st.warning("The support inbox is unavailable. No ticket was created.")
                             if "ticket" in result:
                                 ticket = result["ticket"]
-                                st.info(f"Sent to local human review. Ticket {ticket}")
-                                item = support.lookup(ticket)
+                                st.info(f"Saved for review. Ticket {ticket}")
+                                item = ticket_lookup(ticket)
                                 if item and item["reply"]:
                                     st.write("**Human reply**")
                                     st.text(item["reply"])

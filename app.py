@@ -16,7 +16,7 @@ from safety import render_safety
 
 ROOT = Path(__file__).resolve().parent
 PAGE_TITLE = "LiveBeyond — An AI-Powered Travel Intelligence Assistant"
-st.set_page_config(page_title=PAGE_TITLE, page_icon="🌐", layout="wide")
+st.set_page_config(page_title="Cloud | " + PAGE_TITLE, page_icon="🌐", layout="wide")
 places = pd.read_csv(ROOT / "destinations.csv")
 places["months"] = places.best_months.str.split(r"\s*,\s*")
 months = set(places.months.explode())
@@ -119,7 +119,7 @@ st.html("""
 </style>
 """)
 with st.sidebar:
-    st.html('<div class="brand">◈ LiveBeyond</div>')
+    st.html('<div class="brand">◈ LiveBeyond</div><small>Cloud edition · Cited guide search</small>')
     st.divider()
     codes = list(airport_labels)
     origin = st.selectbox("Departure airport", codes, index=codes.index("PHX"),

@@ -5,6 +5,7 @@ import calendar
 import math
 from time import perf_counter
 import refinement
+import cloud_assets
 from collections import Counter
 from difflib import SequenceMatcher
 import re
@@ -68,9 +69,15 @@ class MiniLM(Embeddings):
         self.tokenizer = Tokenizer.from_file(str(TOKENIZER))
         self.tokenizer.enable_padding()
         self.tokenizer.enable_truncation(max_length=256)
-        self.model = ort.InferenceSession(str(ENCODER), providers=["CPUExecutionProvider"])
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        options.enable_cpu_mem_arena = False
+        self.model = ort.InferenceSession(str(ENCODER), options, providers=["CPUExecutionProvider"])
 
     def embed_documents(self, texts):
+        if len(texts) > 8:
+            return [v for start in range(0, len(texts), 8)
+                    for v in self.embed_documents(texts[start:start + 8])]
         tokens = self.tokenizer.encode_batch(texts)
         ids = np.array([t.ids for t in tokens], dtype=np.int64)
         mask = np.array([t.attention_mask for t in tokens], dtype=np.int64)
@@ -130,7 +137,7 @@ def landmark_topic(place, question):
     names = (place.lower(), *ALIASES.get(place, ()))
 
     def matches(subject):
-        subject = re.sub(r"^(?:the|this) ", "", subject)
+        subject = re.sub(r"^(?:the|this|these) ", "", subject)
         if subject in {"it", "its", "it's", "this", "here", "place", "landmark", "they", "them", "these"}:
             return True
         return any(subject == name or (
@@ -156,10 +163,14 @@ def landmark_topic(place, question):
     if significance and (not significance[1] or matches(significance[1])):
         return "Significance"
 
+    if re.fullmatch(r"(?:why (?:so )?|what(?: is|'?s) )(?:famous|popular|special|unique|iconic)", q):
+        return "Significance"
+    if re.fullmatch(r"who (?:(?:was|is) the (?:architect|builder|designer)|the (?:architect|builder|designer) (?:was|is))", q):
+        return origin
     fame = (
         r"why (?:(?:is|are) )?(.+?) (?:so )?(?:famous|popular|iconic|special)",
         r"what (?:is|are) (.+?) (?:best )?(?:known|famous) for",
-        r"what makes (.+?) (?:so )?(?:famous|popular|special|unique|iconic)",
+        r"what makes? (.+?) (?:so )?(?:famous|popular|special|unique|iconic)",
     )
     history = (
         r"who (?:built|build|designed|created|commissioned|constructed|made) (.+)",
@@ -186,33 +197,44 @@ def landmark_topic(place, question):
     return None
 
 
-@lru_cache(maxsize=1)
-def index(version, paths):
-    encoder = MiniLM()
+_build_lock = Lock()
+encoder_instance = lru_cache(maxsize=1)(MiniLM)
+
+
+@lru_cache(maxsize=16)
+def index(version, paths, place):
+    encoder = encoder_instance()
     path = MODELS / f"guide-{version}.json"
     if path.exists():
         return InMemoryVectorStore.load(str(path), encoder)
     store = InMemoryVectorStore(encoder)
-    store.add_documents(list(load_chunks()))
-    store.add_documents(list(food_chunks()))
-    store.add_documents(list(landmark_chunks()))
+    for records in (load_chunks(), food_chunks(), landmark_chunks()):
+        docs = [d for d in records if not place or d.metadata["place"] == place]
+        if docs:
+            store.add_documents(docs)
     for source in paths:
         passages = list(pdf_chunks(source))
-        for start in range(0, len(passages), 32):
-            store.add_documents(passages[start:start+32])
-    store.dump(str(path))
+        if passages:
+            store.add_documents(passages)
+    temp = path.with_suffix(".part")
+    store.dump(str(temp))
+    temp.replace(path)
     return store
 
 
-def guide_index():
-    paths = tuple(sorted(GUIDES.glob("*/*.pdf")))
+def guide_index(place=None, include_pdf=True):
+    if not cloud_assets.encoder_ready():
+        return None
+    paths = cloud_assets.prepare_place(place) if place and include_pdf else ()
     digest = hashlib.sha256(CSV.read_bytes() + Path(__file__).read_bytes())
     digest.update((ROOT / "pdf_corpus.py").read_bytes())
     digest.update(LANDMARKS.read_bytes())
     digest.update(MANIFEST.read_bytes() + DINING.read_bytes() + (ROOT / "dining.py").read_bytes())
     for source in (*paths, ENCODER, TOKENIZER):
         digest.update(f"{source}:{source.stat().st_mtime_ns}:{source.stat().st_size}".encode())
-    return index(digest.hexdigest()[:16], paths)
+    digest.update((place or "all").encode())
+    with _build_lock:
+        return index(digest.hexdigest()[:16], paths, place)
 
 
 @lru_cache(maxsize=1)
@@ -265,7 +287,14 @@ def retrieve(inputs):
     topics = [name for name, words in hints.items() if re.search(r"\b(" + words + r")\b", query, re.I)]
     if re.search(r"when (?:did|was|were)|dynasty|built|founded|history|historic|worker|bridge construction|cable|strauss|roebling|roadway|riveting|steel|wind|fog|training", query, re.I):
         topics = []
-    store = guide_index()
+    store = guide_index(place, inputs.get("include_pdf", True))
+    if store is None:
+        # Without embeddings, only return an unambiguous structured topic.
+        exact = "Transport" if inputs.get("route") else food or landmark_topic(place, question)
+        topic = exact or (topics[0] if len(topics) == 1 else None)
+        return [dict(d.metadata, fallback=True)
+                for rows in (load_chunks(), food_chunks(), landmark_chunks()) for d in rows
+                if d.metadata["place"] == place and d.metadata["topic"] == topic][:3]
     plan = None
     if not food and not inputs.get("route"):
         plan = plan_query(store.embeddings, place, question, landmark_origins().get(place),
@@ -416,13 +445,27 @@ def respond(inputs):
         sources = {str(i): d for i, d in enumerate(ordered[:2], 1)}
     if not sources:
         return dict(answer=UNKNOWN, sources={}, mode="No match")
+    if not MODEL.is_file():
+        # Cite the selected passage directly. Do not turn unrelated PDF hits
+        # into answers just because a generator is absent.
+        if all(d["topic"] == "PDF" for d in sources.values()):
+            def enough_overlap(doc):
+                # Accept common synonyms when checking the extracted sentence.
+                words = set(terms(doc["fact"]))
+                if words & {"town", "village", "city"}:
+                    words.add("settlement")
+                return len(query_terms & words) >= 2
+            sources = {i: d for i, d in sources.items() if enough_overlap(d)}
+            if not sources:
+                return dict(answer=UNKNOWN, sources={}, mode="No match")
+        sources = {str(i):d for i,d in enumerate(sources.values(),1)}
+        answer = "\n\n".join(f"{d['fact']} [{i}]" for i,d in sources.items())
+        return dict(answer=answer, sources=sources, mode="Cited excerpts")
     facts = "\n".join(f"[{i}] {d['fact']}" for i, d in sources.items())
     previous = inputs["previous"]
     if previous:
         previous = f"Earlier question: {previous}\n"
     try:
-        if not MODEL.is_file():
-            raise FileNotFoundError
         context = inputs["place"]
         if all(d["topic"] == "PDF" and not d["fields"].startswith("Wright Center.pdf") for d in sources.values()):
             with CSV.open(encoding="utf8", newline="") as f:
@@ -493,7 +536,7 @@ def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None
     if first["mode"] not in {"No match", "Guide excerpts · citation check"}:
         return first
     places = destination_names()
-    if not MODEL.is_file() or refinement.blocked(place, question, places):
+    if refinement.blocked(place, question, places):
         return first
 
     started = perf_counter()
@@ -503,8 +546,12 @@ def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None
     turns = [t[:180] for t in (history or [previous])[-2:]
              if t and not refinement.blocked(place, t, places)]
     try:
-        with model_lock:
-            action, corrected = refinement.rewrite(local_model(), place, question[:400], turns)
+        if MODEL.is_file():
+            with model_lock:
+                action, corrected = refinement.rewrite(local_model(), place, question[:400], turns)
+        else:
+            trace["method"] = "Spelling correction"
+            action, corrected = "search", refinement.repair(question[:400], turns)
         if action == "clarify":
             trace["status"] = "clarification"
             return dict(_clarify(refinement.CLARIFY.format(place=place)), refinement=trace)
@@ -519,7 +566,7 @@ def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None
             trace["status"] = "unchanged"
             return first
         retry = _answer_once(place, corrected, "", *args, original=question)
-        if retry["mode"] not in {"Destination guide", "Local Qwen", "Clarification"}:
+        if retry["mode"] not in {"Destination guide", "Local Qwen", "Cited excerpts", "Clarification"}:
             trace["status"] = "no evidence"
             return first
         trace["status"] = "clarification" if retry["mode"] == "Clarification" else "answered"

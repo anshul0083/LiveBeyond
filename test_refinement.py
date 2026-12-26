@@ -37,7 +37,7 @@ for old, new in [
 ]:
     assert not valid(old, new), (old, new)
 
-with patch("travel_rag.local_model", return_value=Mock()), patch("travel_rag._answer_once", side_effect=lambda *a, **kw: miss.copy()) as once:
+with patch("travel_rag.MODEL") as model_path, patch("travel_rag.local_model", return_value=Mock()), patch("travel_rag._answer_once", side_effect=lambda *a, **kw: miss.copy()) as once:
     with patch("refinement.rewrite", return_value=("search", "Who built it?")) as repair:
         result = rag.ask(place, "who bilt dis", history=["ignored", "What is it?", "What about the history?"])
         assert repair.call_count == 1 and once.call_count == 2
@@ -48,7 +48,7 @@ with patch("travel_rag.local_model", return_value=Mock()), patch("travel_rag._an
     with patch("refinement.rewrite", return_value=("clarify", "")):
         assert rag.ask(place, "unclear")["mode"] == "Clarification"
 
-with TemporaryDirectory() as d, patch("travel_rag.local_model", return_value=Mock()), patch(
+with TemporaryDirectory() as d, patch("travel_rag.MODEL"), patch("travel_rag.local_model", return_value=Mock()), patch(
         "refinement.rewrite", return_value=("search", "Who built it?")):
     db = Path(d) / "review.db"
     handler = support.handle

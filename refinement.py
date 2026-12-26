@@ -153,3 +153,33 @@ def valid_rewrite(place, original, query, places, origin):
         if before in airport_data() and before != after:
             return False
     return True
+
+
+def repair(question, turns):
+    """Conservative, bounded spelling retry without an LLM."""
+    text = normalize_shortcuts(question)
+    shortcuts = {"whts":"what is", "wht":"what", "hw":"how", "wen":"when",
+                 "whn":"when", "shld":"should", "shud":"should", "ths":"this",
+                 "dis":"this", "mch":"much", "bst":"best", "mnth":"month",
+                 "wich":"which", "cty":"city", "famly":"family", "pls":"please", "saty":"stay", "dyas":"days"}
+    # Adjacent transpositions in common travel terms.
+    swaps = {}
+    for word in ("form", "built", "guide", "visit", "stay", "hotel", "days", "time", "cost"):
+        for i in range(len(word) - 1):
+            swapped = word[:i] + word[i+1] + word[i] + word[i+2:]
+            if swapped not in {"from"}:
+                swaps[swapped] = word
+    options = hints(text)
+    def fix(match):
+        word = match.group()
+        if word.isupper() and len(word) == 3:
+            return word
+        lower = word.lower()
+        suggestion = options.get(lower, word)
+        if SequenceMatcher(None, lower, suggestion).ratio() < .80:
+            suggestion = word
+        return shortcuts.get(lower, swaps.get(lower, suggestion))
+    text = re.sub(r"[a-zA-Z]+", fix, text)
+    if turns and re.fullmatch(r"(?i)(?:and )?from [a-z]{3}[?]?", text) and route_request(turns[-1], "PHX"):
+        return "How do I get there " + re.sub(r"(?i)^and ", "", text)
+    return text
