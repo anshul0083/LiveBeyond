@@ -5,13 +5,14 @@
 .st-key-nav [data-testid="stHtml"]{flex:1}
 .st-key-back button{color:#07685d}
 .st-key-emergency button{color:#9d3f2c;background:#fff8f3;border:1px solid #f1dbce;border-radius:24px}
-.vista{border-radius:22px;display:flex;flex-direction:column;justify-content:end;
-  height:clamp(170px,25vh,285px);padding:clamp(20px,3vw,42px);background-size:cover;
+.vista{border-radius:22px;display:flex;flex-direction:column;justify-content:flex-end;
+  box-sizing:border-box;gap:6px;min-height:clamp(170px,25vh,285px);
+  padding:clamp(20px,3vh,36px) clamp(20px,3vw,42px);background-size:cover;
   background-position:center 42%;background-color:#154844}
-.vista.compact{height:112px;padding:19px 30px}
+.vista.compact{min-height:112px;padding:19px 30px}
 .eyebrow{font:700 12px/1.4 system-ui;letter-spacing:2px;text-transform:uppercase;color:#087368}
 .vista .eyebrow{color:#ffedce}
-.stMain .vista h1{font-size:clamp(36px,5vw,64px);color:white;margin-top:6px;letter-spacing:-1px}
+.stMain .vista h1{font-size:clamp(36px,5vw,64px);color:white;margin:0;padding:0;line-height:1.15;letter-spacing:-1px}
 .stMain .compact h1{font-size:clamp(26px,3.4vw,38px)}
 [data-baseweb="tab-list"]{gap:clamp(12px,3vw,40px);overflow-x:auto}
 [data-baseweb="tab"] p{font-size:16px;font-weight:550}
