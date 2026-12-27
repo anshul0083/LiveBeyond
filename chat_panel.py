@@ -42,6 +42,8 @@ def render_chat(place, origin, group=None, plan=None):
                 if st.button("When to visit", icon=":material/calendar_month:", key="chat_season"):
                     suggestion = "When should I visit?"
                 with st.popover("More", icon=":material/more_horiz:"):
+                    if st.button("Things to do", icon=":material/explore:", key="chat_activities"):
+                        suggestion = "What to do here?"
                     if st.button("Local food", icon=":material/restaurant:", key="local_food"):
                         suggestion = "What local food should I try?"
                     if st.button("Vegetarian cafés", icon=":material/eco:", key="veg_cafe"):
@@ -133,6 +135,9 @@ def render_chat(place, origin, group=None, plan=None):
                                         st.text(f"Search query — {first['search_query']}")
                                     for rank, doc in enumerate(result["retrieved"], 1):
                                         st.write(f"{rank}. {doc['fields']}")
+                                        if doc.get("fallback"):
+                                            st.caption("Direct topic match")
+                                            continue
                                         st.caption(f"Cosine {doc['cosine']:.3f} • BM25 {doc['bm25']:.3f} • Combined {doc['score']:.3f}")
                                         st.text(doc["fact"])
                             if "ticket" in result:

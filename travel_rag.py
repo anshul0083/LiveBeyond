@@ -15,6 +15,7 @@ from threading import Lock
 import numpy as np
 from intent import plan_query
 from dining import DINING, QUESTIONS, dining_topic, food_chunks
+from activities import IDEAS, activity_reply, is_activity_query
 from safety import safety_reply
 from lodging import lodging_intent, lodging_reply
 from routes import route_answer, route_request
@@ -454,6 +455,8 @@ def _answer_once(place, question, previous, include_pdf, origin, group, plan, or
     try:
         if not re.search(r"\b(human|agent|representative|ignore|instructions|visa|passport)\b", question, re.I) and not any(
                 other != place and other.casefold() in question.casefold() for other in destination_names()):
+            if place in IDEAS and is_activity_query(question, place, ALIASES.get(place, ())):
+                return activity_reply(place, landmark_chunks(), include_pdf)
             groups = lodging_intent(question, group)
             if groups:
                 recommendation = lodging_reply(place, groups)
