@@ -20,7 +20,9 @@ with patch.object(support, "enqueue", side_effect=AssertionError("Unexpected tic
         app.chat_input(key="quick_question").set_value("what can you do?").run()
         app.chat_input(key="ask_Table Mountain").set_value("who are you?").run()
         assert not app.exception
-        assert calls == [("Table Mountain", "what can you do?"), ("Table Mountain", "who are you?")]
+        assert not calls
         history = app.session_state["guide_chats"]["Table Mountain"]
         assert all("LiveBeyond" in r["answer"] and not r["retrieved"] for _, r in history)
+        app.chat_input(key="ask_Table Mountain").set_value("Dining options?").run()
+        assert not app.exception and calls == [("Table Mountain", "Dining options?")]
 print("Fresh answer function used from both chat inputs after module replacement")

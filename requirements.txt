@@ -1,3 +1,4 @@
+# Cloud runtime for the Streamlit UI and destination chat modules
 streamlit>=1.68,<2
 pandas
 plotly

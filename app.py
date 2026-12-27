@@ -119,7 +119,7 @@ st.html("""
 </style>
 """)
 with st.sidebar:
-    st.html('<div class="brand">◈ LiveBeyond</div><small>Cloud edition · Cited guide search</small>')
+    st.html('<div class="brand" data-chat-version="identity-2">◈ LiveBeyond</div><small>Cloud edition · Cited guide search</small>')
     st.divider()
     codes = list(airport_labels)
     origin = st.selectbox("Departure airport", codes, index=codes.index("PHX"),

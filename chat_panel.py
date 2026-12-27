@@ -5,6 +5,7 @@ import re
 
 import streamlit as st
 
+from assistant_identity import introduction
 from routes import airport_data
 from pdf_corpus import READINGS, guide_path
 import support
@@ -106,7 +107,7 @@ def render_chat(place, origin, group=None, plan=None):
                     # Streamlit can reload travel_rag while this panel stays imported.
                     # Resolve the current module on each turn instead of retaining an old ask.
                     import travel_rag
-                    result = travel_rag.ask(
+                    result = introduction(place, query) or travel_rag.ask(
                         place, query, previous, include_pdf, origin, group, plan,
                         history=[q for q, _ in history[-2:]],
                     )

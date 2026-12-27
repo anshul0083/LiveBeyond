@@ -23,7 +23,8 @@ from routes import route_answer, route_request
 from pdf_corpus import GUIDES, MANIFEST, pdf_chunks
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
-from prompts import ANSWER_PROMPT, INTRODUCTION
+from prompts import ANSWER_PROMPT
+from assistant_identity import introduction
 from langchain_core.runnables import RunnableLambda
 from langchain_core.vectorstores import InMemoryVectorStore
 
@@ -533,12 +534,8 @@ def _clarify(message):
 def ask(place, question, previous="", include_pdf=True, origin="PHX", group=None, plan=None,
         *, refine=True, history=()):
     """Retry at most once. Only the caller may enqueue the final result."""
-    # Self-description works even when no local model is installed.
-    if re.fullmatch(r"(?:who are you|what (?:are you|is livebeyond|can you (?:do|help me with))|"
-                    r"introduce yourself|are you (?:an? )?(?:ai|bot|chatbot|travel assistant))",
-                    " ".join(question.casefold().split()).strip(" ?!.")):
-        return dict(answer=INTRODUCTION.format(place=place), mode="Destination guide",
-                    sources={}, retrieved=[])
+    if reply := introduction(place, question):
+        return reply
     args = (include_pdf, origin, group, plan)
     if not refine:
         return _answer_once(place, question, previous, *args)
