@@ -5,7 +5,6 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from chat_panel import render_chat
 from lodging import stays
 from safety import render_safety
 
@@ -67,7 +66,8 @@ def show(row, origin, arrival, background, back):
             st.caption("Unanswered questions may be saved for review. Avoid personal details.")
     with assistant:
         if assistant.open or state.get("pending_question"):
-            render_chat(name, origin, group, (people, days, daily))
+            import chat_panel
+            chat_panel.render_chat(name, origin, group, (people, days, daily))
     with lodging:
         if lodging.open:
             st.subheader("Where to stay")

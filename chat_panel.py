@@ -5,7 +5,6 @@ import re
 
 import streamlit as st
 
-from travel_rag import ask
 from routes import airport_data
 from pdf_corpus import READINGS, guide_path
 import support
@@ -104,8 +103,13 @@ def render_chat(place, origin, group=None, plan=None):
                                     and history[-1][1]["answer"].startswith("Which departure airport")
                                     and query.upper() in airport_data()):
                         query = f"How do I get there from {query.upper()}?"
-                    result = ask(place, query, previous, include_pdf, origin, group, plan,
-                                 history=[q for q, _ in history[-2:]])
+                    # Streamlit can reload travel_rag while this panel stays imported.
+                    # Resolve the current module on each turn instead of retaining an old ask.
+                    import travel_rag
+                    result = travel_rag.ask(
+                        place, query, previous, include_pdf, origin, group, plan,
+                        history=[q for q, _ in history[-2:]],
+                    )
                     support.handle(place, question.strip(), result)
                     result["include_pdf"] = include_pdf
                     history.append((question.strip(), result))

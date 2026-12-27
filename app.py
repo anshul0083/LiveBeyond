@@ -10,8 +10,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from destination_page import show
-from chat_panel import render_chat
+import destination_page
+import chat_panel
 from safety import render_safety
 
 ROOT = Path(__file__).resolve().parent
@@ -152,7 +152,7 @@ if state.selected is not None and state.selected not in eligible.index:
 
 if state.selected in results.index or (destination is not None and not results.empty):
     row = places.loc[state.selected] if state.selected is not None else destination
-    show(row, origin, arrivals.at[row.name], photo_background(row.image_url), reset_place)
+    destination_page.show(row, origin, arrivals.at[row.name], photo_background(row.image_url), reset_place)
     st.stop()
 
 st.title(PAGE_TITLE)
@@ -192,7 +192,7 @@ elif results.empty:
                 f"per day** per traveler for **{cheapest.place_name}**.")
 
 if destination is not None:
-    render_chat(destination.place_name, origin)
+    chat_panel.render_chat(destination.place_name, origin)
 
 for offset in range(0, len(results) if destination is None else 0, 3):
     for column, (i, row) in zip(st.columns(3), results.iloc[offset:offset + 3].iterrows()):
