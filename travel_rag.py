@@ -15,7 +15,7 @@ from threading import Lock
 
 import numpy as np
 from intent import plan_query
-from dining import DINING, QUESTIONS, dining_topic, food_chunks
+from dining import DINING, QUESTIONS, dining_options, dining_topic, food_chunks
 from activities import IDEAS, activity_reply, is_activity_query, trail_options, wants_trail_options
 from safety import safety_reply
 from lodging import lodging_intent, lodging_reply
@@ -271,7 +271,9 @@ def retrieve(inputs):
     if re.search(r"\b(?:what time|when (?:does|do|will|can))\b.*\b(?:opens?|reopen|close[sd]?)\b", query, re.I):
         return []
     food = dining_topic(query)
-    if not food and re.search(r"\b(restaurants?|vegan|veg|vegetarians?|allerg\w*|food|caf[eé]s?)\b", query, re.I):
+    if food == "Dining" and not inputs.get("route"):
+        return dining_options(place, inputs.get("include_pdf", True))
+    if not food and re.search(r"\b(restaurants?|dining|dine|eat|vegan|veg|vegetarians?|allerg\w*|food|caf[eé]s?)\b", query, re.I):
         return []
     if inputs.get("route"):
         query = TOPICS["Transport"][1]
@@ -383,6 +385,11 @@ def respond(inputs):
     docs = inputs["docs"]
     if not docs:
         return dict(answer=UNKNOWN, sources={}, mode="No match")
+    if docs[0]["topic"] == "Dining":
+        sources = {str(i): doc for i, doc in enumerate(docs, 1)}
+        lines = [f"• {doc.get('venue_summary', doc['fact'])} [{i}]" for i, doc in sources.items()]
+        return dict(answer="Places to eat\n\n" + "\n\n".join(lines),
+                    sources=sources, mode="Destination guide")
     if "trail_summary" in docs[0]:
         sources = {str(i): doc for i, doc in enumerate(docs, 1)}
         lines = [f"• {doc['trail_summary']} [{i}]" for i, doc in sources.items()]
