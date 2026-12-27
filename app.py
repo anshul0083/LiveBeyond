@@ -161,7 +161,7 @@ if state.selected is None and destination is None and not results.empty:
     st.html("""
     <aside class="chat-intro" aria-label="Travel chatbot">
       <span class="chat-symbol" aria-hidden="true"></span>
-      <div><strong class="chat-heading">Chat with your travel assistant</strong>
+      <div><strong class="chat-heading">Chat with LiveBeyond, your AI-powered travel assistant</strong>
         Choose <strong>View Details &amp; Chat</strong> on any destination to ask about
         family stays, romantic getaways, trip costs or how to get there.</div>
     </aside>
