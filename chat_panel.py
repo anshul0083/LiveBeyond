@@ -58,6 +58,8 @@ def render_chat(place, origin, group=None, plan=None):
                 if st.button("When to visit", icon=":material/calendar_month:", key="chat_season"):
                     suggestion = "When should I visit?"
                 with st.popover("More", icon=":material/more_horiz:"):
+                    if st.button("Things to do", icon=":material/explore:", key="chat_activities"):
+                        suggestion = "What to do here?"
                     if st.button("Local food", icon=":material/restaurant:", key="local_food"):
                         suggestion = "What local food should I try?"
                     if st.button("Vegetarian cafés", icon=":material/eco:", key="veg_cafe"):
