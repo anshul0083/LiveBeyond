@@ -84,3 +84,42 @@ def activity_reply(place, landmarks, include_pdf):
     return dict(answer=f"Things to do · {place}\n\n" + "\n\n".join(lines),
                 sources=sources, retrieved=[dict(doc, fallback=True) for doc in sources.values()],
                 mode="Destination guide")
+
+
+def wants_trail_options(place, question):
+    """Limit comparisons to general requests covered by the guide's route tables."""
+    if place != "Moraine Lake":
+        return False
+    q = " ".join(question.casefold().split()).strip(" ?!.")
+    q = re.sub(r"\b(?:at|near|around|in|by) moraine lake\b|\bhere\b", "", q)
+    return bool(re.fullmatch(
+        r"(?:(?:which|what|what are|show me|recommend|suggest|are there) )?"
+        r"(?:the )?(?:best |good |popular |easy |top |any |some )?(?:hiking )?(?:trails?|hikes?|walks?)"
+        r"(?: (?:are |is )?worthe? (?:exploring|doing|taking|visiting|hiking)| to (?:explore|try|hike)"
+        r"| (?:would|do|can) you recommend| should (?:i|we) (?:try|explore|take|do))?",
+        " ".join(q.split())))
+
+
+def trail_options(hits, place):
+    """Pick one route table per trail, using the printed Area inside this regional PDF."""
+    options = {}
+    for doc, _ in hits:
+        meta = doc.metadata
+        if meta["topic"] != "PDF" or meta["place"] != place:
+            continue
+        match = re.search(
+            r"(Rockpile|Moraine Lake Lakeshore) Detail Value Difficulty (\w+) "
+            r"Distance ([\d.]+ km return) Elevation (\d+ m) Time ([\d–-]+ min) Area "
+            + re.escape(place) + r"\b", meta["fact"])
+        if not match:
+            continue
+        name, grade, distance, elevation, duration = match.groups()
+        if name == "Rockpile" and "stone steps" in meta["fact"]:
+            tip = "Choose this short climb for views of the Ten Peaks. Expect steep stone steps."
+        elif name == "Moraine Lake Lakeshore" and "flat walk" in meta["fact"]:
+            tip = "Choose this flatter walk for a quieter stretch beyond the docks."
+        else:
+            continue
+        summary = f"{name} · {grade} · {distance} · {duration} · {elevation} elevation gain. {tip}"
+        options[name] = dict(meta, fallback=True, trail_summary=summary)
+    return [options[name] for name in ("Rockpile", "Moraine Lake Lakeshore") if name in options]

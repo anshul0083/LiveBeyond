@@ -15,7 +15,7 @@ from threading import Lock
 import numpy as np
 from intent import plan_query
 from dining import DINING, QUESTIONS, dining_topic, food_chunks
-from activities import IDEAS, activity_reply, is_activity_query
+from activities import IDEAS, activity_reply, is_activity_query, trail_options, wants_trail_options
 from safety import safety_reply
 from lodging import lodging_intent, lodging_reply
 from routes import route_answer, route_request
@@ -286,6 +286,8 @@ def retrieve(inputs):
             doc.metadata["topic"] not in LINKED_TOPICS
             or doc.metadata["topic"] in topics)
         and (inputs.get("include_pdf", True) or doc.metadata["topic"] != "PDF"))
+    if wants_trail_options(place, question):
+        return trail_options(hits, place)
     ranked = []
     # Keep original keywords alongside the expanded query for lexical matching.
     lexical_query = f"{question} {plan.query}" if plan else question
@@ -352,6 +354,11 @@ def respond(inputs):
     docs = inputs["docs"]
     if not docs:
         return dict(answer=UNKNOWN, sources={}, mode="No match")
+    if "trail_summary" in docs[0]:
+        sources = {str(i): doc for i, doc in enumerate(docs, 1)}
+        lines = [f"• {doc['trail_summary']} [{i}]" for i, doc in sources.items()]
+        return dict(answer=f"Trails at {inputs['place']}\n\n" + "\n\n".join(lines),
+                    sources=sources, mode="Destination guide")
     if docs[0]["topic"] in LINKED_TOPICS:
         if docs[0]["topic"] == "Formation" and re.match(r"(?i)\s*when\b", inputs["question"]):
             note = " The guide doesn’t give an exact formation date."
