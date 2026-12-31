@@ -32,6 +32,11 @@ import {
   Bookmark,
   Route,
 } from "lucide-react";
+export function scrollToTop() {
+  const viewport = document.getElementById("cloud-viewport");
+  (viewport || window).scrollTo(0, 0);
+}
+
 export async function api(path, body) {
   if (window.cloudRequest) return window.cloudRequest(path,body);
   const r = await fetch(

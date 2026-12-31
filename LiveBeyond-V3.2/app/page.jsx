@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "./ui";
 import { useState as state, useEffect, useRef } from "react";
 import {
   Compass,
@@ -261,7 +262,7 @@ export default function Home() {
     if (x === "My trips") refreshTrips();
     clear();
     go(x);
-    window.scrollTo(0, 0);
+    scrollToTop();
   }
   function start(p, trip) {
     setAddition(null);
@@ -316,7 +317,7 @@ export default function Home() {
     });
     setFinalTrip(null);
     showPayment(false);
-    window.scrollTo(0, 0);
+    scrollToTop();
   }
   async function addService(service, preferences) {
     const { tripId, version } = finalTrip;

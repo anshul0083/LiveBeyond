@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "./ui";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -95,7 +96,7 @@ export default function Workspace({
           ),
         }),
       );
-      window.scrollTo(0, 0);
+      scrollToTop();
     } catch (e) {
       fail(e.message);
     } finally {
@@ -126,7 +127,7 @@ export default function Workspace({
             return cancelAddition();
           show(null);
           fail("");
-          window.scrollTo(0, 0);
+          scrollToTop();
         }}
       />
     );

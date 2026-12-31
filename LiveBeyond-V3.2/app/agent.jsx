@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "./ui";
 import { useState } from "react";
 import { api, Modal, date, shift } from "./ui";
 import FinalTrip from "./final-trip";
@@ -69,7 +70,7 @@ export default function Agent({
             [dates.dropoff, dates.dropoff_time] = to.split(" ");
           }
           update(dates);
-          window.scrollTo(0, 0);
+          scrollToTop();
         }
         show(revised);
         select("");

@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "./ui";
 import { useEffect, useState } from "react";
 import {
   SlidersHorizontal,
@@ -88,7 +89,7 @@ export default function FinalTrip({
   const [error, fail] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scrollToTop();
   }, [!!review, payment]);
   const live = r.mode === "live",
     label = review
