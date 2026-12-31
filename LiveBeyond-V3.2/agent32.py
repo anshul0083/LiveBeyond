@@ -49,6 +49,17 @@ prompt=ChatPromptTemplate.from_messages([
     ('human','State: {context}. Available actions: {actions}. Return only the action name.')])
 
 def choose(context,actions):
+    import os
+    if os.getenv('LIVEBEYOND_STREAMLIT') == '1':
+        # No model weights or metered inference in the hosted practice app.
+        if context['role']=='critic':
+            for action in ('missing_services','transfer_review'):
+                if action in actions: return action
+            return 'check_preferences' if context.get('preference_issues') else 'cost_breakdown'
+        if context['role']=='supervisor':
+            return 'flight' if 'flight' in actions else actions[0]
+        prefer = context.get('priority')=='convenience' or context.get('people',0)>4
+        return actions[-1] if prefer else actions[0]
     from llama_cpp import LlamaGrammar
     role=context.get("role","supervisor")
     messages=prompt.format_messages(role=role,instruction=ROLES[role],context=json.dumps(context,default=str,separators=(',',':')), actions=', '.join(actions))

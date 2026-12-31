@@ -209,8 +209,8 @@ export default function Agent({
     </section>
   );
   const tip = offer && dismissed !== r.draft && (
-    <section className="advisor" aria-label="AI recommendation">
-      <small>AI recommendation</small>
+    <section className="advisor" aria-label="Travel recommendation">
+      <small>Travel recommendation</small>
       <h3>
         {+suggestion.savings > 0
           ? "Save " + money(suggestion.savings) + " for your group"

@@ -33,6 +33,7 @@ import {
   Route,
 } from "lucide-react";
 export async function api(path, body) {
+  if (window.cloudRequest) return window.cloudRequest(path,body);
   const r = await fetch(
     "/api/" + path,
     body
@@ -100,7 +101,7 @@ export function forecastNotice(t, context = "form") {
   return "One free Open-Meteo lookup for your trip dates.";
 }
 export function photo(p) {
-  return "/api/photo/" + p.id;
+  return window.cloudRequest ? "photo-"+p.id+".jpg" : "/api/photo/" + p.id;
 }
 export function title(p) {
   return p.name.replace("Caribbean · ", "");

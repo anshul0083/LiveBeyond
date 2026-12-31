@@ -280,7 +280,7 @@ export default function FinalTrip({
       </button>
       {stored && (
         <small role="status" className="flex items-center gap-2">
-          <Check aria-hidden="true" /> Saved in My trips on this device.
+          <Check aria-hidden="true" /> Saved in My trips.
         </small>
       )}
       {error && !stored && (
@@ -294,7 +294,7 @@ export default function FinalTrip({
         <Download /> Download itinerary
       </a>
       {!stored && (
-        <small>Saved copies keep this estimate on this device.</small>
+        <small>Download a copy to keep your estimate.</small>
       )}
     </>
   );
@@ -318,7 +318,7 @@ export default function FinalTrip({
           </div>
           <div className="finishBody">
             <h2>Congratulations! Your itinerary is ready.</h2>
-            <p>You’ve finalized your trip with LiveBeyond’s AI travel agent.</p>
+            <p>You’ve finalized your trip with LiveBeyond.</p>
             {receipt}
             <div className="advisor">
               <strong>Payments aren’t enabled yet.</strong>

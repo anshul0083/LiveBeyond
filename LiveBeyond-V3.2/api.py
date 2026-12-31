@@ -18,7 +18,9 @@ from dietary import PREFERENCES
 from travel_rag import ask
 import live_search,observability
 import free_search,cache32
-key=free_search.credential()
+import os
+cloud_demo = os.getenv('LIVEBEYOND_STREAMLIT') == '1'
+key = None if cloud_demo else free_search.credential()
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1'])
 names=list(PLACES)
@@ -145,12 +147,15 @@ class Decision(BaseModel):
     ticket: str
     approve: StrictBool
 
-import journeys
+if cloud_demo:
+    import cloud_trips as journeys
+else:
+    import journeys
 from fastapi.encoders import jsonable_encoder
 from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(_):
-    journeys.initialize()
+    if not cloud_demo: journeys.initialize()
     yield
 app.router.lifespan_context=lifespan
 

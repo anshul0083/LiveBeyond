@@ -80,7 +80,7 @@ function Guide({ t, places, p, close }) {
     }
   }
   return (
-    <Modal side name="AI Travel Guide" close={close}>
+    <Modal side name="Travel Guide" close={close}>
       <select
         aria-label="Guide destination"
         value={id}
@@ -212,7 +212,7 @@ export default function Home() {
   useEffect(() => {
     api("places")
       .then(load)
-      .catch(() => fail("Cannot reach the V3.1 service."));
+      .catch(() => fail("Cannot reach the V3.2 service."));
     update({ start: shift(today(), 7) });
     save(JSON.parse(localStorage.lbSaved || "[]"));
     refreshTrips();
@@ -376,7 +376,7 @@ export default function Home() {
             })}
           </nav>
           <button className="ai" onClick={() => chat(true)}>
-            <Sparkles /> AI Travel Guide
+            <Sparkles /> Travel Guide
           </button>
         </div>
       </header>
@@ -456,7 +456,7 @@ export default function Home() {
                     Where to <em>next?</em>
                   </h1>
                   <p>
-                    Choose a destination. Let AI compare your travel options.
+                    Choose a destination. Compare your travel options.
                   </p>
                 </div>
                 <div className="slide">

@@ -491,7 +491,7 @@ export default function Workspace({
                 ? "Planning your trip…"
                 : editSource
                   ? "Review changes"
-                  : "Plan with AI"}
+                  : window.cloudRequest ? "Plan my trip" : "Plan with AI"}
             </button>
           </fieldset>
           {error && (
