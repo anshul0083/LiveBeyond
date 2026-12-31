@@ -1,0 +1,17 @@
+.next/
+node_modules/
+.tools/
+.env*
+*.log
+__pycache__/
+
+.tools
+node_modules
+
+.free-usage.sqlite*
+.streamlit/secrets.toml
+
+.cache-deps/
+.pg-deps/
+.pg-local/
+.pg-data/

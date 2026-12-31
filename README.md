@@ -2,6 +2,12 @@
 
 Life is bigger than your routine.
 
+## V3.2 itinerary editor
+
+See the [V3.2 preview and demo guide](LiveBeyond-V3.2/README.md) for the Next.js editor, FastAPI service and simulated trip workflow. Its [shared Python planner](LiveBeyond-V3/) lives alongside it. This branch includes source and tests. The local runtime, model weights, secrets and database are excluded.
+
+The sections below cover the original Streamlit app.
+
 LiveBeyond is a Streamlit travel guide for comparing 15 destinations across six continents by season, budget and estimated flight time.
 
 ## Run locally
